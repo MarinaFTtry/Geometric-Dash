@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прыгающий квадрат</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #eaeaea; }
+        #square { width: 30px; height: 50px; background: #3498db; position: absolute; bottom: 50px; }
+        .obstacle { width: 30px; height: 50px; background: #e74c3c; position: absolute; bottom: 50px; }
+        #game-over { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 24px; color: red; }
+    </style>
+</head>
+<body>
+    <div id="square"></div>
+    <div id="game-over">Game over!</div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            let $square = $('#square');
+            let $gameOver = $('#game-over');
+            let jumpHeight = 200; // Высота прыжка
+            let isJumping = false;
+            let gameOver = false;
+
+            $(document).keydown(function(e) {
+                if (e.which === 32 && !isJumping && !gameOver) { // Пробел
+                    isJumping = true;
+                    $square.animate({ bottom: `+=${jumpHeight}` }, 300)
+                        .animate({ bottom: `+=20` }, 300) // Увеличена задержка вверху
+                        .animate({ bottom: `-=${jumpHeight + 20}` }, 300, function() {
+                            isJumping = false;
+                        });
+                }
+            });
+
+            function createObstacle() {
+                let $obstacle = $('<div class="obstacle"></div>');
+                $obstacle.css({ left: $(window).width() });
+                $('body').append($obstacle);
+                moveObstacle($obstacle);
+            }
+
+            function moveObstacle($obstacle) {
+                $obstacle.animate({ left: -30 }, 5000, function() { // Увеличено время анимации
+                    if (!gameOver) {
+                        $obstacle.remove();
+                    }
+                });
+
+                // Проверка на столкновение
+                let collisionInterval = setInterval(function() {
+                    if (!gameOver && isColliding($square, $obstacle)) {
+                        gameOver = true;
+                        clearInterval(collisionInterval);
+                        $obstacle.stop(); // Остановить анимацию препятствия
+                        $gameOver.show(); // Показать сообщение
+                    }
+                }, 100);
+            }
+
+            function isColliding($div1, $div2) {
+                let rect1 = $div1[0].getBoundingClientRect();
+                let rect2 = $div2[0].getBoundingClientRect();
+
+                return !(
+                    rect1.bottom < rect2.top || // верх
+                    rect1.top > rect2.bottom || // низ
+                    rect1.right < rect2.left || // вправо
+                    rect1.left > rect2.right // влево
+                );
+            }
+
+            setInterval(createObstacle, 2000);
+        });
+    </script>
+</body>
+</html>
+
